@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Выбор котика 🐱</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <header class="header">
+            <h1>🐱 Выбери самого милого котика!</h1>
+            <p>Кликни на котика, который тебе нравится. Второй заменится на нового!</p>
+            <div class="api-info">
+                <span class="api-badge" id="apiBadge">
+                    {% if use_mock_api %}
+                    🔧 Mock API
+                    {% else %}
+                    🌐 Real API
+                    {% endif %}
+                </span>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="stats-bar" id="statsBar">
+                <div class="stat-item">
+                    <span class="stat-label">Всего голосов:</span>
+                    <span class="stat-value" id="totalVotes">0</span>
+                </div>
+                <div class="stat-actions">
+                    <button class="stats-btn" id="showStatsBtn">📊 Статистика</button>
+                    <button class="stats-btn secondary" id="switchApiBtn">
+                        {% if use_mock_api %}
+                        🌐 Переключить на Real API
+                        {% else %}
+                        🔧 Переключить на Mock API
+                        {% endif %}
+                    </button>
+                </div>
+            </div>
+
+            <div class="cats-container" id="catsContainer">
+                <div class="cats-grid">
+                    <div class="cat-card" id="catCard1">
+                        <div class="cat-image-container">
+                            <img class="cat-image" id="catImage1" src="" alt="Котик 1">
+                            <div class="image-overlay">
+                                <span class="vote-text">Выбрать этого котика!</span>
+                            </div>
+                        </div>
+                        <div class="cat-info">
+                            <div class="vote-count" id="voteCount1">0 голосов</div>
+                            <button class="vote-btn" data-cat-index="1">❤️ Выбрать</button>
+                        </div>
+                    </div>
+
+                    <div class="vs-separator">
+                        <span>VS</span>
+                    </div>
+
+                    <div class="cat-card" id="catCard2">
+                        <div class="cat-image-container">
+                            <img class="cat-image" id="catImage2" src="" alt="Котик 2">
+                            <div class="image-overlay">
+                                <span class="vote-text">Выбрать этого котика!</span>
+                            </div>
+                        </div>
+                        <div class="cat-info">
+                            <div class="vote-count" id="voteCount2">0 голосов</div>
+                            <button class="vote-btn" data-cat-index="2">❤️ Выбрать</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="control-btn" id="refreshBothBtn">
+                    🔄 Новые котики
+                </button>
+                <button class="control-btn secondary" id="showRulesBtn">
+                    📖 Правила
+                </button>
+                <button class="control-btn secondary" id="mockApiInfoBtn">
+                    🔧 Mock API Info
+                </button>
+            </div>
+
+            <div class="loading-section" id="loadingSection">
+                <div class="spinner"></div>
+                <p>Загружаем котиков...</p>
+            </div>
+        </main>
+
+        <footer class="footer">
+            <p>Котики от <a href="https://thecatapi.com/" target="_blank">The Cat API</a> |
+               <span id="currentSource">{% if use_mock_api %}Mock API{% else %}Real API{% endif %}</span></p>
+        </footer>
+    </div>
+
+    <!-- Модальные окна -->
+    <div class="modal" id="statsModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📊 Топ котиков</h2>
+                <button class="close-btn" id="closeStatsBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div id="topCatsList" class="top-cats-list"></div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="rulesModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>📖 Как играть?</h2>
+                <button class="close-btn" id="closeRulesBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="rules-list">
+                    <div class="rule-item">
+                        <span class="rule-number">1</span>
+                        <p>Выбери котика, который тебе больше нравится</p>
+                    </div>
+                    <div class="rule-item">
+                        <span class="rule-number">2</span>
+                        <p>Второй котик автоматически заменится на нового</p>
+                    </div>
+                    <div class="rule-item">
+                        <span class="rule-number">3</span>
+                        <p>Продолжай выбирать самых милых котиков!</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="mockApiInfoModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>🔧 Mock API Information</h2>
+                <button class="close-btn" id="closeMockInfoBtn">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="api-info-content">
+                    <h3>Доступные эндпоинты:</h3>
+                    <ul class="endpoint-list">
+                        <li><code>GET /mock/api/cats</code> - Получить случайных котиков</li>
+                        <li><code>POST /mock/api/vote</code> - Проголосовать за котика</li>
+                        <li><code>GET /mock/api/new-cat</code> - Получить одного нового котика</li>
+                        <li><code>GET /mock/api/stats</code> - Получить статистику</li>
+                        <li><code>GET /mock/api/cats/all</code> - Получить всех котиков</li>
+                        <li><code>GET /mock/api/cats/{id}</code> - Получить котика по ID</li>
+                        <li><code>POST /mock/api/reset</code> - Сбросить данные</li>
+                        <li><code>GET /mock/api/info</code> - Информация об API</li>
+                    </ul>
+                    <div class="mock-features">
+                        <h3>Особенности Mock API:</h3>
+                        <ul>
+                            <li>✅ 5 предзагруженных котиков</li>
+                            <li>✅ Полная статистика голосования</li>
+                            <li>✅ История действий</li>
+                            <li>✅ Работа без интернета</li>
+                            <li>✅ Быстрый отклик</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
